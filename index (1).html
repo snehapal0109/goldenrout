@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GoldenRoute: hospital-ready ambulance routing</title>
+<meta name="claude:search" content="GoldenRoute is an interactive demo of ambulance routing for Mumbai that picks the hospital able to treat a patient right now, not just the nearest. A dispatcher describes an emergency, answers three triage questions, sees hospitals ranked by expected time to treatment, then follows the ambulance and the hospital pre-alert. Dark control-room look. Similar to an emergency dispatch console. All data is simulated.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f5f7;--pn:#fff;--ln:#d9dce3;--tx:#14181f;--mu:#5d6675;--ac:#9a6b00;--acb:#f1b81c;--ok:#0b7a43;--bad:#c62828;--sea:#dbe8f5;--rd:#c9ccd3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1420;--pn:#151e2d;--ln:#273349;--tx:#e9edf4;--mu:#8e9ab0;--ac:#f1b81c;--acb:#f1b81c;--ok:#3ddc84;--bad:#ff6b6b;--sea:#0b2238;--rd:#2c3850}}
+:root[data-theme="dark"]{--bg:#0d1420;--pn:#151e2d;--ln:#273349;--tx:#e9edf4;--mu:#8e9ab0;--ac:#f1b81c;--acb:#f1b81c;--ok:#3ddc84;--bad:#ff6b6b;--sea:#0b2238;--rd:#2c3850}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--ln)}
+h1{font:700 20px Georgia,"Times New Roman",serif;margin:0}h1 small{font:13px "Segoe UI",sans-serif;color:var(--mu);margin-left:8px}
+nav{display:flex;gap:6px}nav button{padding:8px 14px;border:1px solid var(--ln);background:var(--pn);color:var(--tx);border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:var(--acb);color:#1a1300;border-color:var(--acb);font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acb);outline-offset:2px}
+.sim{background:var(--acb);color:#1a1300;font-size:12px;font-weight:700;padding:3px 9px;border-radius:5px}
+main{padding:16px 18px;max-width:1280px;margin:auto}.grid{display:grid;gap:14px;grid-template-columns:minmax(280px,380px) 1fr}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px;margin-bottom:14px}.pn h2{font-size:15px;margin:0 0 10px}
+.mu{color:var(--mu)}.ok{color:var(--ok)}.bad{color:var(--bad)}.ac{color:var(--ac)}
+.btn{background:var(--acb);color:#1a1300;border:0;border-radius:8px;padding:9px 14px;font:600 14px inherit;cursor:pointer}.btn.alt{background:transparent;color:var(--tx);border:1px solid var(--ln)}.btn.red{background:var(--bad);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--ln);background:transparent;color:var(--tx);border-radius:16px;padding:5px 11px;cursor:pointer;font:13px inherit}.tag{display:inline-block;border:1px solid var(--ln);border-radius:12px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}
+.tag.r{border-color:var(--bad);color:var(--bad)}.tag.g{border-color:var(--ok);color:var(--ok)}.tag.y{border-color:var(--ac);color:var(--ac)}
+input[type=text],select{width:100%;padding:9px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.b{padding:8px 11px;border-radius:9px;margin:6px 0;max-width:92%}.b.ai{background:var(--bg);border:1px solid var(--ln)}.b.u{background:var(--acb);color:#1a1300;margin-left:auto;width:fit-content}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}th{font-weight:500;color:var(--mu);font-size:12px;text-align:left;padding:6px}td{padding:8px 6px;border-top:1px solid var(--ln);vertical-align:top}tr.best td{background:rgba(241,184,28,.13)}
+.bar{height:5px;width:70px;background:var(--ln);border-radius:3px;margin-top:3px}.bar i{display:block;height:100%;border-radius:3px;background:var(--ok)}
+svg.map{width:100%;height:auto;border:1px solid var(--ln);border-radius:10px;background:var(--bg);display:block}
+.big{font:700 44px Georgia,serif;color:var(--ac)}.log div{padding:4px 0;border-top:1px solid var(--ln);font-size:14px}.hid{display:none}
+.chk div{padding:5px 0}.prog{height:8px;background:var(--ln);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acb);width:0}
+</style></head><body>
+<header><h1>GoldenRoute<small>the hospital that is ready, not just nearest</small></h1><span class="sim">SIMULATED DATA</span>
+<nav role="tablist"><button class="on" data-t="d">Dispatch</button><button data-t="c">Crew</button><button data-t="h">Hospital</button></nav></header>
+<main>
+<section id="tab-d"><div class="grid"><div>
+<div class="pn"><h2>1. Describe the emergency</h2><label for="say">Caller says (type; Hindi or Marathi words work too)</label><input type="text" id="say" placeholder="e.g. papa ka chehra tedha, bol nahi pa rahe">
+<div class="chips" id="ex"></div><button class="btn" id="go">Start AI triage</button>
+<div id="chat" aria-live="polite"></div><div id="triout" class="hid"></div></div>
+<div class="pn"><h2>2. Conditions</h2><div class="ctl"><div><label for="loc">Incident location</label><select id="loc"></select></div>
+<div><label for="hr">Time of day: <b id="hrv"></b></label><input type="range" id="hr" min="0" max="23.75" step="0.25" value="18.67" style="width:100%"></div></div>
+<label><input type="checkbox" id="mon"> Monsoon: waterlogging on Kurla and Hindmata roads</label></div></div>
+<div><div class="pn" style="padding:10px"><svg class="map" id="map" viewBox="0 0 100 70" role="img" aria-label="Schematic map of Mumbai with hospitals, patient and route"></svg><div class="mu" style="font-size:12px;margin-top:6px">Schematic map. Production routing uses OSRM on OpenStreetMap roads.</div></div>
+<div class="pn"><h2>3. Hospital readiness ranking</h2><div class="mu" style="font-size:13px;margin-bottom:8px">Expected time to treatment = travel time + (1 − chance ready) × 18 min transfer penalty</div><div class="tw" id="rank"></div>
+<div style="margin-top:10px"><button class="btn" id="disp" disabled>Dispatch ambulance to top choice</button> <span class="mu" id="dmsg" style="font-size:13px"></span></div></div></div></div></section>
+
+<section id="tab-c" class="hid"><div class="grid"><div><div class="pn" id="cinfo"><p class="mu">No active trip. Run triage and dispatch first.</p></div></div>
+<div><div class="pn" style="padding:10px"><svg class="map" id="map2" viewBox="0 0 100 70"></svg></div><div class="pn"><h2>Live re-ranking and safety</h2><p class="mu" style="margin:0 0 8px">The crew can always override. If the hospital declines or has no capacity, the next best option takes over from the ambulance’s current position. The ambulance is never held back while the ranking updates.</p><div class="log" id="clog"></div></div></div></div></section>
+
+<section id="tab-h" class="hid"><div class="grid"><div><div class="pn" id="hinfo"><p class="mu">No incoming patient yet.</p></div>
+<div class="pn"><h2>Privacy (DPDP Act 2023)</h2><p style="margin:0">Name, phone and address are not shared before arrival. Role-based access, case token only. Identifiable data is deleted after 24 hours; only anonymised summaries remain.</p></div></div>
+<div><div class="pn"><h2>Prepare before arrival</h2><div class="chk" id="hchk"><span class="mu">Waiting for a case.</span></div></div><div class="pn"><h2>Update stream</h2><div class="log" id="hlog"></div></div></div></div></section>
+</main>
+<script>
+var CAT={stroke:{n:"Suspected stroke",kw:/stroke|chehra|face|speech|bol nahi|slur|lakwa|paralys|bolat nahi/i,need:"CT scan, neurologist, stroke bed",qs:[["Is one arm or side of the face weak?",["Yes","No"]],["When was the person last normal?",["Under 1 hour","1 to 4 hours","Over 4 hours"]],["Awake and breathing normally?",["Yes","No"]]],prep:["CT slot reserved","Neurologist paged","Stroke bed held","Thrombolysis kit ready"],vit:"BP 178/102, SpO2 96%, GCS 14"},
+cardiac:{n:"Suspected heart attack",kw:/chest|heart|seene|chhati|dil|cardiac|sweat|dard.*seene/i,need:"Cath lab, cardiologist, ICU",qs:[["Is the pain spreading to arm, jaw or back?",["Yes","No"]],["Sweating or short of breath?",["Yes","No"]],["Known heart disease or diabetes?",["Yes","No"]]],prep:["Cath lab on standby","Cardiologist paged","ECG bay ready","Cardiac ICU bed held"],vit:"BP 150/95, HR 112, SpO2 93%"},
+trauma:{n:"Major trauma",kw:/accident|crash|bleed|khoon|fall|gira|injur|hit|truck|train|fracture/i,need:"Trauma team, blood, OT",qs:[["Heavy bleeding right now?",["Yes","No"]],["Is the person conscious?",["Yes","No"]],["Head, chest or limb injury?",["Head","Chest","Limb"]]],prep:["Trauma team assembled","Blood units on hold","OT on standby","CT bay cleared"],vit:"BP 98/60, HR 124, SpO2 94%"},
+obstetric:{n:"Obstetric emergency",kw:/pregnan|labou?r|delivery|garbh|prasav|baby|contraction|water broke/i,need:"OB-GYN, NICU, blood",qs:[["Heavy bleeding or water broke?",["Yes","No"]],["How many weeks pregnant?",["Under 28","28 to 36","Over 36"]],["Regular contractions?",["Yes","No"]]],prep:["OB-GYN paged","Labour room ready","NICU cot held","Blood units on hold"],vit:"BP 142/92, HR 104, SpO2 97%"}};
+var LOC={"Ghatkopar":[78,38],"Andheri":[45,26],"Bandra":[40,40],"Kurla":[66,45],"Dadar":[42,55],"Powai":[72,26],"Thane":[85,10]};
+var FLOOD=[[64,47],[47,56]],FN=["Kurla","Hindmata"];
+var HOS=[{n:"Ghatkopar Private Multispecialty",a:"Ghatkopar",x:76,y:40,t:"B",c:{stroke:2,cardiac:1,trauma:1,obstetric:1}},
+{n:"Sion BMC Tertiary",a:"Sion",x:50,y:52,t:"A",c:{stroke:1,cardiac:1,trauma:1,obstetric:1}},
+{n:"Chembur Stroke Centre",a:"Chembur",x:70,y:62,t:"C",c:{stroke:1,cardiac:1,trauma:0,obstetric:0}},
+{n:"Mulund Multispecialty",a:"Mulund",x:88,y:6,t:"A",c:{stroke:1,cardiac:1,trauma:1,obstetric:1}},
+{n:"Andheri Private Hospital",a:"Andheri",x:44,y:27,t:"B",c:{stroke:1,cardiac:1,trauma:1,obstetric:1}},
+{n:"Bandra Cardiac Centre",a:"Bandra",x:38,y:40,t:"A",c:{stroke:0,cardiac:1,trauma:0,obstetric:0}},
+{n:"Parel BMC Tertiary",a:"Parel",x:42,y:60,t:"A",c:{stroke:1,cardiac:1,trauma:1,obstetric:1}},
+{n:"Kurla Municipal",a:"Kurla",x:64,y:46,t:"C",c:{stroke:0,cardiac:2,trauma:1,obstetric:1}}];
+var TC={A:.97,B:.9,C:.65},TN={A:"live feed",B:"staff confirmed",C:"predicted"},PEN=18;
+var S={cat:null,ans:[],red:false,full:{},trip:null},$=function(i){return document.getElementById(i)};
+function hrText(h){var m=Math.round(h*60);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function peak(h){return (h>=8&&h<=11)||(h>=17&&h<=21)?1:(h>=12&&h<17)?.45:.1}
+function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function segNear(a,b,p){var dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l));return dist(p,[a[0]+t*dx,a[1]+t*dy])}
+function eta(o,h,H,mon){var km=dist(o,[H.x,H.y])*.22,f=1+.8*peak(hv())+(mon?.25:0),m=km/30*60*f,fl=0;
+ if(mon)FLOOD.forEach(function(p,i){if(segNear(o,[H.x,H.y],p)<6){m+=8;fl=1}});return{m:m,km:km,f:f,fl:fl}}
+function hv(){return +$("hr").value}
+function rank(o){var h=hv(),mon=$("mon").checked,out=[],ex=[];
+ HOS.forEach(function(H,i){var cv=H.c[S.cat],e=eta(o,h,H,mon),r=null;
+  if(S.full[i])r="Declined: no capacity on arrival";else if(cv===0)r="No "+S.cat+" service";else if(cv===2)r="Specialist off duty now";
+  if(r){ex.push({H:H,i:i,r:r,e:e});return}
+  var load=.35+.35*peak(h),P=TC[H.t]*(1-.15*load),T=e.m+(1-P)*PEN;out.push({H:H,i:i,e:e,P:P,T:T})});
+ out.sort(function(a,b){return a.T-b.T});return{ok:out,ex:ex}}
+function origin(){return LOC[$("loc").value]}
+function drawMap(id,R,pos){var o=origin(),s='<rect width="100" height="70" fill="var(--bg)"/><path d="M0 0H32L28 25 24 45 20 70H0Z" fill="var(--sea)"/><text x="3" y="36" font-size="3" fill="var(--mu)">Arabian Sea</text>';
+ s+='<g stroke="var(--rd)" stroke-width="1.2" fill="none"><path d="M30 0L42 70M50 0L58 70M20 62L80 6M26 44L96 22M0 14L100 24M80 0L92 70"/></g><text x="52" y="5" font-size="2.4" fill="var(--mu)">Western Exp. Hwy</text><text x="80" y="4" font-size="2.4" fill="var(--mu)">Eastern Exp. Hwy</text>';
+ FLOOD.forEach(function(p,i){s+='<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="6" ry="3" fill="#3b82f6" fill-opacity="'+($("mon").checked?.35:.1)+'" stroke="#3b82f6" stroke-width=".3" stroke-dasharray="1"/><text x="'+(p[0]-6)+'" y="'+(p[1]+6)+'" font-size="2.2" fill="#3b82f6">'+FN[i]+'</text>'});
+ HOS.forEach(function(H,i){var best=R&&R.ok[0]&&R.ok[0].i===i,b=R&&R.ok[1]&&R.ok[1].i===i,x=R&&R.ex.some(function(q){return q.i===i}),c=best?"var(--ok)":b?"var(--acb)":x?"var(--bad)":"var(--mu)";
+  s+='<rect x="'+(H.x-1.5)+'" y="'+(H.y-1.5)+'" width="3" height="3" rx=".6" fill="'+c+'"/><text x="'+(H.x+2.2)+'" y="'+(H.y+1)+'" font-size="2.3" fill="var(--tx)">'+(best?"1 ":b?"2 ":x?"✕ ":"")+H.a+'</text>'});
+ if(R&&R.ok[0]){var H=HOS[R.ok[0].i];s+='<line x1="'+o[0]+'" y1="'+o[1]+'" x2="'+H.x+'" y2="'+H.y+'" stroke="var(--acb)" stroke-width="1" stroke-linecap="round"/>'}
+ s+='<circle cx="'+o[0]+'" cy="'+o[1]+'" r="1.8" fill="var(--bad)"/>';
+ if(pos)s+='<circle cx="'+pos[0]+'" cy="'+pos[1]+'" r="1.6" fill="#fff" stroke="var(--acb)" stroke-width=".8"/><text x="'+(pos[0]+2)+'" y="'+(pos[1]-2)+'" font-size="2.4" fill="var(--tx)">Ambulance</text>';
+ $(id).innerHTML=s}
+function render(){$("hrv").textContent=hrText(hv());var out=$("rank");
+ if(!S.cat){out.innerHTML='<p class="mu">Complete triage to see the ranking.</p>';drawMap("map",null);return}
+ var R=rank(origin()),h='<table><tr><th>#<th>Hospital<th>Can treat now<th>Travel<th>Ready on arrival<th>To treatment</tr>';
+ R.ok.forEach(function(q,k){h+='<tr class="'+(k?"":"best")+'"><td>'+(k+1)+'<td><b>'+q.H.n+'</b><br><span class="mu">'+q.e.km.toFixed(1)+' km, '+TN[q.H.t]+'</span><td class="ok">'+CAT[S.cat].need.split(",")[0]+' available<td>'+Math.round(q.e.m)+' min<br><span class="mu">traffic x'+q.e.f.toFixed(2)+(q.e.fl?", flood detour":"")+'</span><td>'+Math.round(q.P*100)+'%<div class="bar"><i style="width:'+q.P*100+'%"></i></div><td><b class="'+(k?"":"ac")+'" style="font-size:'+(k?16:22)+'px">'+q.T.toFixed(1)+'</b> min</tr>'});
+ R.ex.forEach(function(q){h+='<tr><td class="bad">✕<td class="mu"><b>'+q.H.n+'</b><br>'+q.e.km.toFixed(1)+' km<td class="bad" colspan="3">Excluded: '+q.r+'<td></tr>'});
+ out.innerHTML=h+'</table>';var near=HOS.map(function(H,i){return{i:i,d:dist(origin(),[H.x,H.y])}}).sort(function(a,b){return a.d-b.d})[0].i;
+ var ne=R.ex.filter(function(q){return q.i===near})[0];$("dmsg").textContent=ne?"The nearest hospital ("+HOS[near].n+") is excluded: "+ne.r.toLowerCase()+".":"";
+ $("disp").disabled=!R.ok.length||!!S.trip;drawMap("map",R,null)}
+function msg(c,t){var d=document.createElement("div");d.className="b "+c;d.textContent=t;$("chat").appendChild(d)}
+function triage(){var t=$("say").value.trim();if(!t)return;$("chat").innerHTML="";S.cat=null;S.ans=[];S.red=false;S.trip=null;$("triout").className="hid";
+ var k=Object.keys(CAT).filter(function(c){return CAT[c].kw.test(t)})[0]||"trauma";S.pend=k;msg("u",t);msg("ai","Understood. Looks like "+CAT[k].n.toLowerCase()+". Three quick questions.");ask(0)}
+function ask(i){var k=S.pend,q=CAT[k].qs[i];if(!q){finish();return}msg("ai",q[0]);var w=document.createElement("div");w.className="chips";
+ q[1].forEach(function(o){var b=document.createElement("button");b.className="chip";b.textContent=o;b.onclick=function(){w.remove();msg("u",o);if(o==="No"&&/Awake|conscious/i.test(q[0]))S.red=true;if(o==="Yes"&&/Heavy bleeding/i.test(q[0]))S.red=true;ask(i+1)};w.appendChild(b)});$("chat").appendChild(w)}
+function finish(){S.cat=S.pend;var c=CAT[S.cat];$("triout").className="";$("triout").innerHTML='<p style="margin:10px 0 4px"><span class="tag r">'+c.n+'</span><span class="tag r">Priority P1</span>'+(S.red?'<span class="tag r">Critical sign: give first-aid guidance</span>':'')+'<br><span class="tag y">Needs: '+c.need+'</span></p><p class="mu" style="font-size:12px;margin:0">Decision support only. The dispatcher confirms or overrides.</p>';render()}
+function dispatch(){var R=rank(origin()),a=R.ok[0],b=R.ok[1];if(!a)return;S.trip={o:origin(),from:origin(),H:a.i,B:b?b.i:null,tot:a.e.m,t:0,log:[],hl:[],done:false};
+ tl("Dispatched to "+HOS[a.i].n+(b?". Plan B: "+HOS[b.i].n:""));hl("Pre-alert received. ETA "+Math.round(a.e.m)+" min.");
+ document.querySelector('[data-t=c]').click();clearInterval(S.iv);S.iv=setInterval(tick,1000)}
+function stamp(){return hrText(hv()+(S.trip.t/60))}
+function tl(t){S.trip.log.unshift(stamp()+"  "+t)}function hl(t){S.trip.hl.unshift(stamp()+"  "+t)}
+function pos(){var T=S.trip,H=HOS[T.H],f=Math.min(1,T.t/T.tot);return[T.from[0]+(H.x-T.from[0])*f,T.from[1]+(H.y-T.from[1])*f]}
+function tick(){var T=S.trip;if(!T||T.done)return;T.t+=1;var left=T.tot-T.t;
+ if(T.t===3)hl("Crew vitals: "+CAT[S.cat].vit);if(T.t===6)hl("Hospital confirmed prep ready.");if(left<=5&&!T.five){T.five=1;hl("5 minutes out. Team to stations.");tl("5 minutes from hospital")}
+ if(left<=0){T.done=true;tl("Arrived at "+HOS[T.H].n+". Handover summary sent.");hl("Patient arrived. Handover auto-filled.");clearInterval(S.iv)}draw()}
+function decline(){var T=S.trip;if(!T||T.done)return;var p=pos();S.full[T.H]=1;T.from=p;T.t=0;var R=rank(p);if(!R.ok.length){tl("No hospital available. Escalate to control room.");draw();return}
+ var a=R.ok[0];hl("Capacity lost. Case moved to "+HOS[a.i].n+".");tl(HOS[T.H].n+" declined. Switched to "+HOS[a.i].n+", new route sent in 4 s");T.H=a.i;T.B=R.ok[1]?R.ok[1].i:null;T.tot=a.e.m;T.five=0;draw()}
+function draw(){var T=S.trip;if(!T)return;var H=HOS[T.H],left=Math.max(0,Math.round(T.tot-T.t)),c=CAT[S.cat];
+ $("cinfo").innerHTML='<h2>Destination</h2><div style="font:700 22px Georgia,serif">'+H.n+'</div><p><span class="tag r">'+c.n+'</span><span class="tag g">Pre-alert sent</span><span class="tag y">Plan B: '+(T.B!=null?HOS[T.B].n:"none")+'</span></p><div class="mu">'+(T.done?"Arrived":"Time to hospital")+'</div><div class="big">'+(T.done?"Done":left+" min")+'</div><div class="prog" aria-hidden="true"><i style="width:'+Math.min(100,T.t/T.tot*100)+'%"></i></div><p class="mu" style="font-size:13px">1 real second = 1 simulated minute.</p><button class="btn red" id="dec" '+(T.done?"disabled":"")+'>Simulate: hospital declines</button> <button class="btn alt" id="rs">New incident</button>';
+ $("dec").onclick=decline;$("rs").onclick=function(){clearInterval(S.iv);S.trip=null;S.full={};S.cat=null;$("chat").innerHTML="";$("triout").className="hid";$("cinfo").innerHTML='<p class="mu">No active trip.</p>';$("hinfo").innerHTML='<p class="mu">No incoming patient yet.</p>';render();document.querySelector('[data-t=d]').click()};
+ $("clog").innerHTML=T.log.map(function(x){return"<div>"+x+"</div>"}).join("");drawMap("map2",{ok:[{i:T.H}],ex:[]},pos());
+ $("hinfo").innerHTML='<h2>Incoming: '+H.n+'</h2><span class="tag r">'+c.n+' · P1</span><div class="mu" style="margin-top:8px">Arrives in</div><div class="big">'+(T.done?"Arrived":left+" min")+'</div><p style="margin:6px 0 0">Adult patient, case token GH-0418. Vitals from crew: '+(T.t>=3?c.vit:"awaiting")+'.</p>';
+ $("hchk").innerHTML=c.prep.map(function(p,i){return"<div>"+(T.t>=i*2+2?"✅ ":"☐ ")+p+"</div>"}).join("");$("hlog").innerHTML=T.hl.map(function(x){return"<div>"+x+"</div>"}).join("")}
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){document.querySelectorAll("nav button").forEach(function(x){x.classList.toggle("on",x===b)});["d","c","h"].forEach(function(t){$("tab-"+t).className=t===b.dataset.t?"":"hid"})}});
+["Papa ka chehra tedha ho gaya, bol nahi pa rahe","Seene mein dard aur pasina","Bike accident, khoon beh raha hai","Pregnant wife has labour pain"].forEach(function(t){var b=document.createElement("button");b.className="chip";b.textContent=t;b.onclick=function(){$("say").value=t};$("ex").appendChild(b)});
+Object.keys(LOC).forEach(function(k){var o=document.createElement("option");o.textContent=k;$("loc").appendChild(o)});
+$("go").onclick=triage;$("disp").onclick=dispatch;["loc","hr","mon"].forEach(function(i){$(i).oninput=render});render();
+</script></body></html>
